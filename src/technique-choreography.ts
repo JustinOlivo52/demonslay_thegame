@@ -34,7 +34,7 @@ export const CHOREOGRAPHY:Record<string,Choreography>={
  'water:flux':{windup:[R,H],active:[S,B,R,H,S,B,R,H,S,B,R,H],recovery:[S,R,Q],intent:'Three continuous turning cycles build momentum'},
  'mist:haze':{windup:[R,R],active:[R,P,P],recovery:[P,R,Q],intent:'A forward point-first thrust'},
  'mist:layers':{windup:[R,H],active:[S,B,S,B,S,B,S,B],recovery:[B,R,Q],intent:'Eight alternating connected cuts'},
- 'mist:scatter':{windup:[R,H],active:[S,B,H,S],recovery:[S,R,Q],intent:'Circular interception sweep'},
+ 'mist:scatter':{windup:[R,H],active:[H,B,B,S,S,D],recovery:[S,R,Q],intent:'Planted turn and broad frontal interception sweep'},
  'mist:shift':{windup:[Q,D,D],active:[C,C,S],recovery:[S,R,Q],intent:'Low draw, sudden grounded dash and cut'},
  'mist:sea':{windup:[R,H],active:[C,S,B,C,S,B,C,S,B],recovery:[B,R,Q],intent:'Traveling sweeping cuts'},
  'mist:lunar':{windup:[R,H],active:[U,H,D,H,D,D,L],recovery:[L,R,Q],intent:'Leap, repeated downward cuts, grounded landing'},
@@ -57,5 +57,16 @@ export function sampleChoreography(style:string,id:string,phase:TechniquePhase,p
  else if(key==='water:turbulent')lift=Math.max(0,Math.sin(q*Math.PI*8))*5;
  else if(key==='flame:sun')lift=Math.sin(q*Math.PI)*7;
  }
- return {pose,lift,airborne:pose===T||pose===I||pose===L,step:sequence.length,intent:spec.intent};
+ return {pose,lift,airborne:pose===T||pose===I,step:sequence.length,intent:spec.intent};
+}
+
+// Bottom of each cleaned silhouette, in source pixels. Turning and thrusting
+// cells have up to 40 px more empty space beneath the boots than a high guard.
+const soleRows=[
+ [174,175,175,176],[177,177,177,177],[178,179,179,179],[176,180,181,181],
+ [154,158,159,162],[181,181,176,181],[133,135,137,138],[154,154,154,154],
+ [139,140,140,139],[164,164,165,164],[166,167,167,167],[164,163,164,164]
+] as const;
+export function poseOrigin(pose:Pose,variant:number){
+  return (pose===POSE.tuck||pose===POSE.inverted) ? .5 : soleRows[pose][variant]/CHOREOGRAPHY_ATLAS.cell;
 }

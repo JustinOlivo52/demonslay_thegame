@@ -1,7 +1,10 @@
+import {poseOrigin} from './technique-choreography';
+import {drawStride,demonPose} from './actor-motion';
 import {commitFormAction,formMultiplier,starterCatalogId,type FormAction} from './form-progression';
 import {mountFullscreen,fullscreenEscape,fullscreenTransition} from './fullscreen';
 import {FormsMenu} from './forms-menu';
-import {startingTechniques,techniquePhase,techniqueProgress,techniqueAdvance,techniqueHits,techniqueHitIndex} from './techniques';
+import {STARTER_KITS,stepCast,castPose,type ActiveCast,type Slot} from './techniques';
+import {registerPoses,paintStarter} from './technique-art';
 import {paletteImage,recruitColumn} from './recruit-palette';
 import {freshProgression,awardTrialXP,spendStat,attributes,nextLevelXP,type Stat} from './progression';
 import {StatsPanel} from './stats-panel';
@@ -21,7 +24,7 @@ import PIXEL_ANCHORS from './pixel-anchors.json';
 import { FINISHER, canFinish } from './finisher';
 import { RULES as R, SWORD_COMBO, comboIndex, breathCapacity } from './combat';
 import { RIG } from './rig';
-import { type WaterId } from './water';
+
 import './style.css';
 import './forest.css';
 
@@ -30,17 +33,13 @@ const PROFILE=(()=>{try{return readCharacter(localStorage.getItem(SAVE_KEY));}ca
 
 const LAB_STYLE=new URLSearchParams(location.search).get('style');
 const ACTIVE_STYLE:StarterStyle=IS_SELECTION?PROFILE?.style||'water':LAB_STYLE==='thunder'||LAB_STYLE==='wind'?LAB_STYLE:'water';
-const WATER_FORMS=startingTechniques(ACTIVE_STYLE);
-const phaseAt=(id:WaterId,t:number)=>techniquePhase(ACTIVE_STYLE,id,t);
-const activeProgress=(id:WaterId,t:number)=>techniqueProgress(ACTIVE_STYLE,id,t);
-const advanceBetween=(id:WaterId,a:number,b:number)=>techniqueAdvance(ACTIVE_STYLE,id,a,b);
-const formHits=(id:WaterId,t:number,px:number,py:number,a:number,ex:number,ey:number)=>techniqueHits(ACTIVE_STYLE,id,t,px,py,a,ex,ey);
-
+const kit=STARTER_KITS[ACTIVE_STYLE];
+const {forms,phase:phaseAt,progress:activeProgress}=kit;
 document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
 <header><a class="wordmark" href="./"><span class="kanji">夜</span> <span>NIGHTFALL</span></a><span class="build">PIXEL COMPARISON / EXPERIMENT</span></header>
 <main><section class="intro"><div><p class="eyebrow">THE FIRST STEP TO HASHIRA</p><h1>A different kind of motion.</h1><p>Pixel sprite animation experiment · same arena and combat rules</p></div><div class="checkpoint"><span class="dot"></span> Combat playtest <small>Movement · timing · survival</small></div></section>
 <div class="layout"><section class="game-panel"><div class="arena-heading"><span>01 — WISTERIA TRAINING GROUNDS</span><span>NIGHT / PRACTICE</span></div><div id="game" tabindex="0" aria-label="Combat arena. WASD to move, mouse to aim, click or J to attack, Space to dodge, Escape to pause."></div><div class="arena-footer"><span id="status" role="status">Enter the arena to begin.</span><span id="score">DEMONS DEFEATED 00</span></div></section>
-<aside><section class="lab"><p class="eyebrow">WATER TECHNIQUE LAB</p><label for="form-select">Equipped form</label><select id="form-select"><option value="surface">1 · Water Surface Slash</option><option value="wheel">2 · Water Wheel</option></select><button id="cast" class="secondary">Use form · Q</button><button id="replay" class="secondary">Repeat form · current position</button><label><input type="checkbox" id="dummy" checked> Stationary target (no attacks)</label><label><input type="checkbox" id="hitboxes" checked> Show hitboxes</label><label><input type="checkbox" id="slow"> Slow motion · ¼ speed</label><p id="form-status" role="status"></p><details><summary>Tune selected form</summary><label>Damage <input id="tune-damage" type="number" min="1" max="125" step="1"></label><label>Reach <input id="tune-reach" type="number" min="30" max="160" step="1"></label><label>Breath cost <input id="tune-stamina" type="number" min="0" max="100" step="1"></label><label>Cooldown (s) <input id="tune-cooldown" type="number" min="0.5" max="10" step="0.1"></label><p>Timing uses fixed windup / active / recovery phases for this first test. Changes apply to the next cast.</p></details><p>Blue outline = damage area during active frames. Surface Slash uses new sprite poses. Wheel remains a motion prototype; this sheet has no somersault frames.</p></section><p class="eyebrow">YOUR LOADOUT</p><h2>Slayer recruit</h2><p class="muted">Level 1 · Combat foundation</p><div class="resource"><div>Vitality <span id="hp">100 / 100</span></div><progress id="health" max="100" value="100"></progress></div><div class="resource"><div>Stamina <span id="sp">100 / 100</span></div><progress id="stamina" max="100" value="100"></progress></div><hr><p class="eyebrow">CONTROLS</p><dl><dt><kbd>W A S D</kbd></dt><dd>Move</dd><dt><kbd>MOUSE</kbd></dt><dd>Aim</dd><dt><kbd>CLICK</kbd> / <kbd>J</kbd></dt><dd>Sword attack</dd><dt><kbd>SPACE</kbd></dt><dd>Dodge · 28 stamina</dd><dt><kbd>F</kbd></dt><dd>Finish vulnerable demon</dd><dt><kbd>ESC</kbd></dt><dd>Pause</dd></dl><button id="start">Enter the arena <span>↗</span></button><button id="retry" class="secondary">Reset encounter</button><p class="tip">Read the demon’s pose to dodge melee attacks. At zero HP, approach and press F within four seconds to finish it before full regeneration.</p></aside></div>
+<aside><section class="lab"><p class="eyebrow">WATER TECHNIQUE LAB</p><label for="form-select">Equipped form</label><select id="form-select"><option value="surface">1 · Water Surface Slash</option><option value="wheel">2 · Water Wheel</option></select><button id="cast" class="secondary">Use form · Q</button><button id="replay" class="secondary">Repeat form · current position</button><label><input type="checkbox" id="dummy" checked> Stationary target (no attacks)</label><label><input type="checkbox" id="hitboxes" checked> Show hitboxes</label><label><input type="checkbox" id="slow"> Slow motion · ¼ speed</label><p id="form-status" role="status"></p><details><summary>Tune selected form</summary><label>Damage <input id="tune-damage" type="number" min="1" max="125" step="1"></label><label>Reach <input id="tune-reach" type="number" min="30" max="160" step="1"></label><label>Breath cost <input id="tune-stamina" type="number" min="0" max="100" step="1"></label><label>Cooldown (s) <input id="tune-cooldown" type="number" min="0.5" max="10" step="0.1"></label><p>Timing uses fixed windup / active / recovery phases for this first test. Changes apply to the next cast.</p></details><p>Blue outline = damage area during active frames. Surface Slash uses new sprite poses. Use the full practice lab to review the campaign poses.</p></section><p class="eyebrow">YOUR LOADOUT</p><h2>Slayer recruit</h2><p class="muted">Level 1 · Combat foundation</p><div class="resource"><div>Vitality <span id="hp">100 / 100</span></div><progress id="health" max="100" value="100"></progress></div><div class="resource"><div>Stamina <span id="sp">100 / 100</span></div><progress id="stamina" max="100" value="100"></progress></div><hr><p class="eyebrow">CONTROLS</p><dl><dt><kbd>W A S D</kbd></dt><dd>Move</dd><dt><kbd>MOUSE</kbd></dt><dd>Aim</dd><dt><kbd>CLICK</kbd> / <kbd>J</kbd></dt><dd>Sword attack</dd><dt><kbd>SPACE</kbd></dt><dd>Dodge · 28 stamina</dd><dt><kbd>F</kbd></dt><dd>Finish vulnerable demon</dd><dt><kbd>ESC</kbd></dt><dd>Pause</dd></dl><button id="start">Enter the arena <span>↗</span></button><button id="retry" class="secondary">Reset encounter</button><p class="tip">Read the demon’s pose to dodge melee attacks. At zero HP, approach and press F within four seconds to finish it before full regeneration.</p></aside></div>
 <section class="notes"><div><p class="eyebrow">PLAYTEST 01</p><h3>Does the fight feel right?</h3></div><p>Try moving diagonally, dodging a strike, and attacking from different angles. Then tell us what feels responsive, confusing, or unfair.</p><span>Next checkpoint<br><strong>Breathing forms</strong></span></section></main><footer>Personal fan-game prototype · Original character art <span>Keyboard + mouse required</span></footer>`;
 
 if(!IS_SELECTION){const links=document.createElement('p');links.innerHTML='<a href="?sandbox=1">All Water forms</a> · <a href="?water-lab=1">All eleven Water forms ↗</a> · <a href="?flame-lab=1">Complete Flame forms ↗</a> · <a href="?sandbox=1&style=thunder">Thunder lab</a> · <a href="?sandbox=1&style=wind">Wind lab</a>';document.querySelector('.lab')!.prepend(links);}
@@ -235,7 +234,7 @@ class Arena extends Phaser.Scene {
   private presses=new Set<string>();
   private consumePress(key:string){const down=this.presses.has(key);this.presses.delete(key);return down;}
   private resumeMode:'playing'|'won'='playing';
-  private pendingForm:{id:WaterId;time:number;autoAim:boolean}|null=null;
+  private pendingForm:{id:Slot;time:number;autoAim:boolean}|null=null;
   private get traveling(){return IS_SELECTION&&this.mode==='won'&&!this.isBoss&&!this.run.passed&&this.endDelay===0;}
   private get unlockedStage(){return Math.min(3,this.run.stage+(this.mode==='won'||(this.mode==='paused'&&this.resumeMode==='won')?1:0));}
   private patternId:MeleeId='claw';private enemyAngle=0;private strikeElapsed=0;private enemyHits=new Set<number>();
@@ -268,12 +267,17 @@ class Arena extends Phaser.Scene {
   private player!: Phaser.GameObjects.Container; private body!: Phaser.GameObjects.Image; private legL!: Phaser.GameObjects.Image; private legR!: Phaser.GameObjects.Image;
   private fallen!: Phaser.GameObjects.Image; private katana!: Phaser.GameObjects.Image; private demonSprite!: Phaser.GameObjects.Image; private ghostPool: Phaser.GameObjects.Image[] = [];
   private strikeAnim = 0; private aim = new Phaser.Math.Vector2();
-  private selectedForm: WaterId = 'surface';
+  private selectedForm: Slot = 'surface';
   private trainingDummy = true; private showHitboxes = true; private slowMotion = false;
-  private technique: {id: WaterId; elapsed: number; angle: number; hit: boolean; damage: number; reach: number;hitIndices:number[];origin:{x:number;y:number}} | null = null;
+  private technique: (ActiveCast<Slot> & {damage:number;reach:number;multiplier:number}) | null = null;
   private formCooldowns = {surface: 0, wheel: 0};
-  private tuning = {surface: {damage: 35, reach: 95, stamina: IS_SELECTION?noviceBreathCost('surface'):20, cooldown: IS_SELECTION?1.8:1.4}, wheel: {damage: 45, reach: 70, stamina: IS_SELECTION?noviceBreathCost('wheel'):32, cooldown: IS_SELECTION?3.2:2.5}};
-  private tuneStyle(){if(ACTIVE_STYLE==='thunder'||ACTIVE_STYLE==='wind')for(const id of ['surface','wheel'] as const){const f=WATER_FORMS[id];this.tuning[id]={damage:f.damage,reach:f.reach,stamina:f.stamina,cooldown:f.cooldown};}}
+  private tuning = {surface:this.slotTuning('surface'),wheel:this.slotTuning('wheel')};
+  private slotTuning(id:Slot){
+    const f=forms[id];
+    const novice=ACTIVE_STYLE==='wind'?[34,44]:ACTIVE_STYLE==='thunder'?[36,48]:null;
+    const cost=novice?novice[id==='surface'?0:1]:noviceBreathCost(id);
+    return {damage:f.hits[0],reach:f.reach,stamina:IS_SELECTION?cost:f.stamina,cooldown:f.cooldown};
+  }
   private labMessage = '1 / 2 or click to cast · Q repeats';
   private pixelHead!: Phaser.GameObjects.Sprite;
   private finishTest = new URLSearchParams(location.search).has('finishTest');
@@ -291,6 +295,7 @@ class Arena extends Phaser.Scene {
   private playerFlash = 0; private clawLife = 0; private clawAt = {x: 0, y: 0};
   constructor() {super('Arena');}
   preload() {
+    if(IS_SELECTION)this.load.image('technique-choreography','art/technique-choreography-sheet.png');
     this.load.image('profile-run','art/recruit-run-sheet.png');
     this.load.image('hand-demon','art/hand-demon-sheet.png');
     this.load.image('profile-motion','art/recruit-motion-sheet.png');
@@ -300,7 +305,8 @@ class Arena extends Phaser.Scene {
     for (const key of ['slayer-body', 'slayer-leg-l', 'slayer-leg-r', 'slayer-full', 'demon', 'katana']) this.load.image(key, `art/${key}.png`);
   }
   create() {
-    this.tuneStyle();if(ACTIVE_STYLE==='thunder'||ACTIVE_STYLE==='wind')for(const key of ['profile-idle','profile-motion','profile-run','pixel-sheet']){const source=this.textures.get(key).getSourceImage() as HTMLImageElement;const canvas=paletteImage(source,ACTIVE_STYLE);this.textures.remove(key);this.textures.addCanvas(key,canvas);}
+    if(ACTIVE_STYLE==='thunder'||ACTIVE_STYLE==='wind')for(const key of ['profile-idle','profile-motion','profile-run','pixel-sheet',...(IS_SELECTION?['technique-choreography']:[])]){const source=this.textures.get(key).getSourceImage() as HTMLImageElement;const canvas=paletteImage(source,ACTIVE_STYLE);this.textures.remove(key);this.textures.addCanvas(key,canvas);}
+    if(IS_SELECTION)registerPoses(this.textures);
     const sheet=this.textures.get('pixel-sheet');
     const source=sheet.getSourceImage() as HTMLImageElement;
     const cellW=Math.floor(source.width/4),cellH=Math.floor(source.height/4);
@@ -376,7 +382,7 @@ class Arena extends Phaser.Scene {
       this.encounter=rollDemonEncounter(level,Math.floor(Math.random()*0x100000000),id==='random'?undefined:id);this.reset();
     });
     const refreshTuning = () => { const values = this.tuning[this.selectedForm]; for (const key of ['damage','reach','stamina','cooldown'] as const) document.querySelector<HTMLInputElement>(`#tune-${key}`)!.value = String(values[key]); };
-    document.querySelector<HTMLSelectElement>('#form-select')!.addEventListener('change', event => { this.selectedForm = (event.target as HTMLSelectElement).value as WaterId; refreshTuning();document.querySelector<HTMLElement>('#game')!.focus({preventScroll:true}); });
+    document.querySelector<HTMLSelectElement>('#form-select')!.addEventListener('change', event => { this.selectedForm = (event.target as HTMLSelectElement).value as Slot; refreshTuning();document.querySelector<HTMLElement>('#game')!.focus({preventScroll:true}); });
     for (const key of ['damage','reach','stamina','cooldown'] as const) document.querySelector<HTMLInputElement>(`#tune-${key}`)!.addEventListener('change', event => { const input = event.target as HTMLInputElement; const value = input.valueAsNumber; if (Number.isFinite(value)) this.tuning[this.selectedForm][key] = Phaser.Math.Clamp(value, Number(input.min), Number(input.max)); refreshTuning(); });
     refreshTuning();
     document.querySelector('#dummy')!.addEventListener('change', event => {this.trainingDummy = (event.target as HTMLInputElement).checked; this.reset();});
@@ -388,7 +394,7 @@ class Arena extends Phaser.Scene {
     const breathHud=document.createElement('div');breathHud.className='resource breath-resource';breathHud.innerHTML='<div>Breath <span id=bp>100 / 100</span></div><progress id=breath max=100 value=100></progress>';document.querySelector(IS_SELECTION?'#vital-bars':'aside')!.append(breathHud);
     if(IS_SELECTION){
       const slots=document.querySelector('#forest-slots')!;
-      const cards=document.createElement('div');cards.className='form-cards';cards.innerHTML=['surface','wheel'].map((id,i)=>`<button type=button class=form-card id=form-${id} aria-pressed=${i===0}><kbd>${i+1}</kbd><strong>${PROFILE?STARTERS[PROFILE.style].forms[i]:WATER_FORMS[id as WaterId].name}</strong><span class=form-meta></span></button>`).join('')+'<button type=button id=cast-equipped>Q · Use selected form</button>';slots.append(cards);
+      const cards=document.createElement('div');cards.className='form-cards';cards.innerHTML=['surface','wheel'].map((id,i)=>`<button type=button class=form-card id=form-${id} aria-pressed=${i===0}><kbd>${i+1}</kbd><strong>${PROFILE?STARTERS[PROFILE.style].forms[i]:forms[id as Slot].name}</strong><span class=form-meta></span></button>`).join('')+'<button type=button id=cast-equipped>Q · Use selected form</button>';slots.append(cards);
       for(const id of ['surface','wheel'] as const)document.querySelector('#form-'+id)!.addEventListener('click',()=>{this.requestForm(id,true);document.querySelector<HTMLElement>('#game')!.focus();});
       document.querySelector('#cast-equipped')!.addEventListener('click',()=>{this.requestForm(this.selectedForm,true);document.querySelector<HTMLElement>('#game')!.focus();});
       const feedback=document.createElement('p');feedback.id='combat-feedback';feedback.setAttribute('role','status');slots.append(feedback);
@@ -410,7 +416,7 @@ class Arena extends Phaser.Scene {
       far:()=>{this.p={x:54,y:74};},
       finish:()=>this.finishDemon(),
       pause:()=>{this.resumeMode=this.mode==='won'?'won':'playing';this.mode='paused';},resume:()=>{this.mode=this.resumeMode;},
-      state:()=>({run:this.run,maxHealth:this.playerStats.health,maxStamina:this.playerStats.stamina,potions:this.potionCount,playerHealth:this.hp,position:{...this.p},enemyPosition:{...this.e},breath:this.breath,maxBreath:this.maxBreath,stamina:this.stamina,combo:this.combo,slash:this.slash,pattern:this.patternId,area:this.area.name,cameraX:this.cameras.main.scrollX,unlockedStage:this.unlockedStage,pendingForm:this.pendingForm,selectedForm:this.selectedForm,technique:this.technique,shrine:this.shrineRead,encounter:this.encounter,clues:this.trialClues,combat:this.trialCombat,profile:PROFILE,enemy:this.enemyState,hp:this.ehp,timer:this.finishRemaining,mode:this.mode,cinematic:this.cinematicActive,ceremony:this.presentation?.ceremonyStep,walkDistance:this.walk,demonDistance:this.demonWalk,bossEnraged:this.isBoss&&this.ehp<=this.enemyMaxHp*.5,cameraY:this.cameras.main.scrollY,costs:{surface:this.tuning.surface.stamina,wheel:this.tuning.wheel.stamina},wins:this.wins,execution:this.executionFlash,ash:this.deathFade})
+      state:()=>({run:this.run,maxHealth:this.playerStats.health,maxStamina:this.playerStats.stamina,potions:this.potionCount,playerHealth:this.hp,position:{...this.p},enemyPosition:{...this.e},breath:this.breath,maxBreath:this.maxBreath,stamina:this.stamina,combo:this.combo,slash:this.slash,pattern:this.patternId,area:this.area.name,cameraX:this.cameras.main.scrollX,unlockedStage:this.unlockedStage,pendingForm:this.pendingForm,selectedForm:this.selectedForm,technique:this.technique?{...this.technique,hitIndices:[...this.technique.windows],frame:this.profileActor.frame.name,texture:this.profileActor.texture.key}:null,shrine:this.shrineRead,encounter:this.encounter,clues:this.trialClues,combat:this.trialCombat,profile:PROFILE,enemy:this.enemyState,hp:this.ehp,timer:this.finishRemaining,mode:this.mode,cinematic:this.cinematicActive,ceremony:this.presentation?.ceremonyStep,walkDistance:this.walk,demonDistance:this.demonWalk,bossEnraged:this.isBoss&&this.ehp<=this.enemyMaxHp*.5,cameraY:this.cameras.main.scrollY,costs:{surface:this.tuning.surface.stamina,wheel:this.tuning.wheel.stamina},wins:this.wins,execution:this.executionFlash,ash:this.deathFade})
     };
     if(IS_SELECTION){this.trainingDummy=false;this.showHitboxes=false;}
     if(IS_SELECTION){
@@ -423,7 +429,7 @@ class Arena extends Phaser.Scene {
         onReplay:()=>{this.run=newRun(PROFILE?profileKey(PROFILE):'',this.progression);this.saveRun();this.openIntro(true);}});
       this.statsPanel=new StatsPanel({read:()=>this.progression,spend:stat=>this.allocateStat(stat),modal:open=>{this.cinematicActive=open;this.presses.clear();for(const key of Object.values(this.keys))key.reset();if(!open){this.sync();document.querySelector<HTMLElement>('#game')!.focus();}}});
       const statsButton=document.createElement('button');statsButton.id='open-stats';statsButton.textContent='Stats';statsButton.addEventListener('click',()=>{if(!this.cinematicActive&&this.mode!=='lost')this.statsPanel.show();});document.querySelector('#forest-actions')!.append(statsButton);
-      const forms=new FormsMenu({style:ACTIVE_STYLE,read:()=>this.progression,spend:(id,action)=>this.spendForm(id,action),modal:open=>{this.cinematicActive=open;this.presses.clear();for(const key of Object.values(this.keys))key.reset();if(!open){this.sync();document.querySelector<HTMLElement>('#game')!.focus({preventScroll:true});}}});const formsButton=document.createElement('button');formsButton.id='open-forms';formsButton.textContent='Form catalog';formsButton.addEventListener('click',()=>{if(!this.cinematicActive&&this.mode!=='lost')forms.show();});document.querySelector('#forest-actions')!.append(formsButton);
+      const formsMenu=new FormsMenu({style:ACTIVE_STYLE,read:()=>this.progression,spend:(id,action)=>this.spendForm(id,action),modal:open=>{this.cinematicActive=open;this.presses.clear();for(const key of Object.values(this.keys))key.reset();if(!open){this.sync();document.querySelector<HTMLElement>('#game')!.focus({preventScroll:true});}}});const formsButton=document.createElement('button');formsButton.id='open-forms';formsButton.textContent='Form catalog';formsButton.addEventListener('click',()=>{if(!this.cinematicActive&&this.mode!=='lost')formsMenu.show();});document.querySelector('#forest-actions')!.append(formsButton);
       const xp=document.createElement('p');xp.id='progress-xp';document.querySelector('.forest-vitals')!.append(xp);
       const help=document.createElement('button');help.id='tutorial-help';help.textContent='How to play';help.addEventListener('click',()=>this.openIntro(false));document.querySelector('#forest-actions')!.append(help);
       this.potionCount=this.run.potions;if(this.run.passed)this.showPassed();else{this.p=trainingSpawn(this.run.stage);this.e=trainingDemon(this.run.stage);if(this.run.cleared)this.reset();this.player.setPosition(this.p.x,this.p.y+24);this.cameras.main.centerOn(this.p.x,this.p.y);}
@@ -499,13 +505,13 @@ class Arena extends Phaser.Scene {
     this.trialText=result.used?'You drink a healing potion. +45 vitality.':this.potionCount===0?'No healing potions remain.':'Your vitality is already full.';
     if(result.used)this.floatText(this.p.x,this.p.y-75,'+45 HP','#bde9be','#143c23',18);
   }
-  private requestForm(id:WaterId,autoAim=false){
+  private requestForm(id:Slot,autoAim=false){
     this.selectForm(id);
     if(this.mode==='playing'&&!this.technique&&(this.slash||this.dodge>0||this.swordCooldown>0)){this.pendingForm={id,time:.35,autoAim};this.queuedSlash=false;this.labMessage='Form queued — finishing your current action.';return;}
     if(autoAim&&this.trialCombat&&Math.hypot(this.e.x-this.p.x,this.e.y-this.p.y)<300)this.angle=Phaser.Math.Angle.Between(this.p.x,this.p.y,this.e.x,this.e.y);
     this.castForm();
   }
-  private selectForm(id:WaterId){
+  private selectForm(id:Slot){
     this.selectedForm=id;document.querySelector<HTMLSelectElement>('#form-select')!.value=id;
     for(const prop of ['damage','reach','stamina','cooldown'] as const)document.querySelector<HTMLInputElement>(`#tune-${prop}`)!.value=String(this.tuning[id][prop]);
   }
@@ -576,34 +582,27 @@ class Arena extends Phaser.Scene {
     if(this.formCooldowns[id]>0) {this.labMessage='This form is cooling down.';return;}
     if(this.breath<tuning.stamina) {this.labMessage='Not enough Breath — recover before casting.';return;}
     this.breath-=tuning.stamina;this.formCooldowns[id]=tuning.cooldown;
-    this.technique={id,elapsed:0,angle:this.angle,hit:false,damage:Math.round(tuning.damage*this.playerStats.form*(IS_SELECTION?formMultiplier(this.progression,ACTIVE_STYLE,starterCatalogId(ACTIVE_STYLE,id)):1)),reach:tuning.reach,hitIndices:[],origin:{...this.p}};
-    this.labMessage=`${IS_SELECTION&&PROFILE?STARTERS[PROFILE.style].forms[id==='surface'?0:1]:WATER_FORMS[id].name} · windup`;
+    const multiplier=this.playerStats.form*(IS_SELECTION?formMultiplier(this.progression,ACTIVE_STYLE,starterCatalogId(ACTIVE_STYLE,id)):1);
+    this.technique={id,elapsed:0,angle:this.angle,multiplier,damage:Math.round(tuning.damage*multiplier),
+      reach:tuning.reach,windows:new Set(),origin:{...this.p},impact:kit.impact(this.p,this.angle),path:[{...this.p}]};
+    this.labMessage=forms[id].name+' · windup';
   }
   private updateTechnique(dt:number) {
-    const cast=this.technique;if(!cast)return;
-    const old=cast.elapsed;cast.elapsed+=dt;
-    const distance=IS_SELECTION&&PROFILE?.style==='flame' ? (cast.id==='surface'?90*Math.max(0,activeProgress(cast.id,cast.elapsed)-activeProgress(cast.id,old)):0) : advanceBetween(cast.id,old,cast.elapsed);
-    // Substeps prevent a fast wheel from passing through a target without a hit.
-    const steps=Math.max(1,Math.ceil(distance/8));
-    for(let i=1;i<=steps;i++) {
-      this.movePlayer(Math.cos(cast.angle)*distance/steps,Math.sin(cast.angle)*distance/steps);
-      const sample=old+(cast.elapsed-old)*i/steps;
-      const originalReach=WATER_FORMS[cast.id].reach;
-      const dx=this.e.x-this.p.x,dy=this.e.y-this.p.y;
-      // Scale target offsets so formHits uses the tunable reach, including in debug display.
-      let hit=formHits(cast.id,sample,this.p.x,this.p.y,cast.angle,this.p.x+dx*originalReach/cast.reach,this.p.y+dy*originalReach/cast.reach);
-      if(IS_SELECTION&&PROFILE?.style==='flame')hit=phaseAt(cast.id,sample)==='active'&&Math.hypot(dx,dy)<=cast.reach&&Math.abs(Phaser.Math.Angle.Wrap(Math.atan2(dy,dx)-cast.angle))<=1.15;
-      const hitIndex=techniqueHitIndex(ACTIVE_STYLE,cast.id,sample);
-      if((ACTIVE_STYLE==='thunder'?hitIndex>=0&&!cast.hitIndices.includes(hitIndex):!cast.hit) && this.enemyState!=='dead' && this.enemyState!=='downed' && hit) {
-        cast.hit=true;cast.hitIndices.push(hitIndex);this.ehp=Math.max(0,this.ehp-cast.damage);this.onSwordHit(cast.damage);
-        if(this.ehp===0)this.downDemon();
-      }
-    }
-    if(this.enemyState==='downed')return;
+    const cast=this.technique;
+    if(!cast)return;
+    stepCast(kit,cast,dt,this.p,this.e,(dx,dy)=>this.movePlayer(dx,dy),base=>{
+      const damage=IS_SELECTION?Math.round(base*cast.multiplier):cast.damage;
+      this.ehp=Math.max(0,this.ehp-damage);
+      this.onSwordHit(damage);
+      if(this.ehp===0){this.downDemon();return false;}
+      return true;
+    },false,cast.reach);
+    if(!this.technique)return;
     const phase=phaseAt(cast.id,cast.elapsed);
-    const formName=IS_SELECTION&&PROFILE?STARTERS[PROFILE.style].forms[cast.id==='surface'?0:1]:WATER_FORMS[cast.id].name;
-    this.labMessage=`${formName} · ${phase} · ${cast.hit ? 'HIT' : 'no hit yet'}`;
-    if(phase==='done') {this.labMessage=`${formName} · ${cast.hit ? 'hit confirmed' : 'missed'}`;this.technique=null;}
+    const formName=forms[cast.id].name;
+    const hit=cast.windows.size>0;
+    this.labMessage=`${formName} · ${phase} · ${hit ? 'HIT' : 'no hit yet'}`;
+    if(phase==='done') {this.labMessage=`${formName} · ${hit ? 'hit confirmed' : 'missed'}`;this.technique=null;}
   }
   update(_time:number, delta:number) {
     if(this.cinematicActive){this.moving=false;this.demonMoving=false;this.draw();return;}
@@ -646,7 +645,7 @@ class Arena extends Phaser.Scene {
       this.moving=move.length()>0;
       if(this.consumePress('SPACE')&&!this.technique&&this.dodgeCooldown===0&&this.stamina>=R.dodgeCost){this.slash=null;this.swing=0;this.queuedSlash=false;this.comboWindow=0;this.dodge=R.dodgeDuration;this.dodgeCooldown=R.dodgeCooldown;this.stamina-=R.dodgeCost;this.dodgeVector=move.length()>0?move.clone():new Phaser.Math.Vector2(Math.cos(this.angle),Math.sin(this.angle));this.onDodge();}
       if(move.length()>0)this.lastMove.copy(move);
-      const velocity=this.technique?move.clone().scale(R.speed*.35):this.dodge>0?this.dodgeVector.clone().scale(R.dodgeSpeed):move.scale(R.speed);
+      const velocity=this.technique?new Phaser.Math.Vector2():this.dodge>0?this.dodgeVector.clone().scale(R.dodgeSpeed):move.scale(R.speed);
       this.movePlayer(velocity.x*dt,velocity.y*dt);
       const invulnerable=this.dodge>0;
       this.dodge=Math.max(0,this.dodge-dt);if(!invulnerable&&!this.technique)this.stamina=Math.min(this.playerStats.stamina,this.stamina+R.staminaRegen*dt);
@@ -786,47 +785,14 @@ class Arena extends Phaser.Scene {
   // ---- Drawing ---------------------------------------------------------------
   private drawTechnique(o:Phaser.GameObjects.Graphics,l:Phaser.GameObjects.Graphics) {
     const cast=this.technique;if(!cast)return;
-    const phase=phaseAt(cast.id,cast.elapsed), progress=activeProgress(cast.id,cast.elapsed);
-    const x=this.p.x,y=this.p.y;
-    if(ACTIVE_STYLE==='wind'){
-      const f=WATER_FORMS[cast.id],fade=phase==='recovery'?Math.max(0,1-(cast.elapsed-f.windup-f.active)/f.recovery):1;
-      if(phase==='windup'){o.lineStyle(2,0xb6df9c,.55);for(let i=0;i<3;i++){const a=cast.angle-1+i;o.lineBetween(x+Math.cos(a)*24,y+Math.sin(a)*24,x+Math.cos(a)*34,y+Math.sin(a)*34);}}
-      if(phase==='active'||phase==='recovery'){
-        if(cast.id==='surface'){
-          for(let i=0;i<3;i++){const radius=cast.reach-15-i*13,start=progress*Math.PI*4+i*Math.PI*2/3;for(const [width,color,alpha] of [[9,0x4d875c,.2],[4,0xb0df9a,.7],[1,0xecf7cb,1]]){o.lineStyle(width,color,alpha*fade);o.beginPath();for(let j=0;j<=28;j++){const t=j/28,a=start+t*Math.PI*1.35,r=radius-24+24*t,px=x+Math.cos(a)*r,py=y-5+Math.sin(a)*r;if(j===0)o.moveTo(px,py);else o.lineTo(px,py);}o.strokePath();}}
-          o.lineStyle(2,0xb7ce8f,.4*fade);o.lineBetween(cast.origin.x,cast.origin.y,x,y);
-          for(let i=0;i<9;i++){const a=progress*Math.PI*3+i*.7,r=30+i*7;o.fillStyle(i%2?0x9acb7b:0xdbe6b5,.7*fade);o.fillRect(x+Math.cos(a)*r,y+Math.sin(a)*r*.65,4,2);}
-        }else{
-          // Four claw-like cuts sit inside the same authoritative forward fan.
-          for(let i=0;i<4;i++){const a=cast.angle-.72+i*.48,length=cast.reach*(.65+.35*Math.min(1,progress*2)),side=i%2?1:-1;for(const [width,color,alpha] of [[10,0x558c63,.25],[4,0xbce9ac,.85],[1,0xf2f6d6,1]]){o.lineStyle(width,color,alpha*fade);o.beginPath();for(let j=0;j<=12;j++){const t=j/12,r=24+(length-24)*t,bend=Math.sin(t*Math.PI)*side*9,px=x+Math.cos(a)*r-Math.sin(a)*bend,py=y+Math.sin(a)*r+Math.cos(a)*bend;if(j===0)o.moveTo(px,py);else o.lineTo(px,py);}o.strokePath();}}
-        }
-      }return;
-    }
-    if(ACTIVE_STYLE==='thunder'){
-      if(phase==='windup'){const charge=cast.elapsed/WATER_FORMS[cast.id].windup;o.lineStyle(2,0xf5ca54,.5+charge*.4);for(let i=0;i<3;i++){const xx=x-20+i*18;o.lineBetween(xx,y+20,xx+7,y+10);o.lineBetween(xx+7,y+10,xx+3,y+3);}}
-      if(phase==='active'||phase==='recovery'){
-        const fade=phase==='active'?1:Math.max(0,1-(cast.elapsed-WATER_FORMS[cast.id].windup-WATER_FORMS[cast.id].active)/WATER_FORMS[cast.id].recovery);
-        const bolt=(ax:number,ay:number,bx:number,by:number,width:number)=>{for(const [w,color,alpha] of [[width+6,0xc68c25,.14],[width+2,0xffdb65,.7],[width,0xfff4c2,1]]){o.lineStyle(w,color,alpha*fade);o.beginPath();o.moveTo(ax,ay);for(let j=1;j<=8;j++){const t=j/8,off=j===8?0:(j%2?5:-5);o.lineTo(ax+(bx-ax)*t-Math.sin(cast.angle)*off,ay+(by-ay)*t+Math.cos(cast.angle)*off);}o.strokePath();}};
-        if(cast.id==='surface'){bolt(cast.origin.x,cast.origin.y-6,x+Math.cos(cast.angle)*cast.reach,y+Math.sin(cast.angle)*cast.reach-6,3);o.lineStyle(2,0xe8bb4f,.7*fade);for(let i=0;i<4;i++){const side=(i-1.5)*7;o.lineBetween(cast.origin.x-Math.sin(cast.angle)*side,cast.origin.y+Math.cos(cast.angle)*side,x-Math.sin(cast.angle)*side,y+Math.cos(cast.angle)*side);}}
-        else{const stroke=Math.min(4,Math.floor(progress*5));for(let i=Math.max(0,stroke-1);i<=stroke;i++){const a=cast.angle-.7+i*.35;bolt(x+Math.cos(a-.7)*20,y+Math.sin(a-.7)*20,x+Math.cos(a)*cast.reach,y+Math.sin(a)*cast.reach,2);o.lineStyle(2,0xffe69d,.8*fade);o.beginPath();o.arc(x,y,cast.reach-10,cast.angle-.9,cast.angle+.9);o.strokePath();}}
-      }return;
-    }
-    if(phase==='windup') {l.lineStyle(2,0x92e7ff,0.65);l.strokeCircle(x,y,18+cast.elapsed*45);}
-    if(phase==='active' && (IS_SELECTION||Boolean(cast.id==='wheel'))) {
-      if(cast.id==='surface'||(IS_SELECTION&&PROFILE?.style==='flame')) {
-        // Water ribbon stays within the authoritative attack sector.
-        for(let i=0;i<4;i++){o.lineStyle(3+i, (IS_SELECTION&&PROFILE?.style==='flame'?[0xfff0b0,0xffc861,0xf38632,0xb74228]:[0xe8fbff,0x9de5ff,0x428ecd,0x225aa1])[i],0.85-i*0.13);o.beginPath();o.arc(x,y,cast.reach-8-i*7,cast.angle-1.15,cast.angle-1.15+2.3*progress);o.strokePath();}
-      } else {
-        // Elliptical ribbon suggests a vertical wheel; ground circle is the hit area.
-        for(let i=0;i<3;i++){o.lineStyle(4-i, i===0?0xe8fbff:0x4caeea,0.85);o.strokeEllipse(x,y-26,cast.reach*1.3-i*10,cast.reach*1.8-i*10);}
-      }
-      for(let i=0;i<8;i++){const a=cast.angle-1.15+2.3*progress+i*0.09; l.fillStyle(IS_SELECTION&&PROFILE?.style==='flame'?0xffbe59:0xd7f8ff,0.8);l.fillCircle(x+Math.cos(a)*(cast.reach-8),y+Math.sin(a)*(cast.reach-8),2);}
-    }
-    if(this.showHitboxes) {
-      o.lineStyle(2,phase==='active'?0x67ffe0:0xa5abb7,phase==='active'?0.9:0.3);
-      if(cast.id==='wheel')o.strokeCircle(x,y,cast.reach);
-      else {o.beginPath();o.moveTo(x,y);o.lineTo(x+Math.cos(cast.angle-1.15)*cast.reach,y+Math.sin(cast.angle-1.15)*cast.reach);o.arc(x,y,cast.reach,cast.angle-1.15,cast.angle+1.15);o.lineTo(x,y);o.strokePath();}
-      o.lineStyle(2,0xffdf88,0.8);o.strokeCircle(this.e.x,this.e.y,5);
+    paintStarter(ACTIVE_STYLE,o,l,cast,this.p,this.clock);
+    if(this.showHitboxes){
+      const f=forms[cast.id],{x,y}=this.p;
+      const active=kit.window(cast.id,cast.elapsed)>=0;
+      o.lineStyle(2,active?0x67ffe0:0xa5abb7,active?.9:.3);
+      if(f.geometry==='circle')o.strokeCircle(x,y,cast.reach);
+      else {o.beginPath();o.moveTo(x,y);o.arc(x,y,cast.reach,cast.angle-f.halfArc,cast.angle+f.halfArc);o.lineTo(x,y);o.strokePath();}
+      o.lineStyle(2,0xffdf88,.8);o.strokeCircle(this.e.x,this.e.y,5);
     }
   }
   private draw() {
@@ -943,12 +909,16 @@ class Arena extends Phaser.Scene {
     this.katana.setVisible(false);this.fallen.setVisible(false);
     this.ghostPool.forEach(img=>img.setVisible(false));
     this.demonSprite.setVisible(false);
-    const demonRow=(this.enemyState==='downed'||this.enemyState==='dead'||this.enemyState==='recovery')?0:this.enemyState==='strike'||this.strikeAnim>0?3:this.enemyState==='windup'?0:this.demonMoving?1:0;
+    const duration=this.pattern;
+    const phase=this.enemyState==='windup'?1-this.enemyTimer/duration.windup:
+      this.enemyState==='strike'?this.strikeElapsed/duration.active:1-this.enemyTimer/duration.recovery;
+    const tell=demonPose(this.enemyState,this.patternId,phase);
+    const demonRow=this.demonMoving&&this.enemyState==='chase'?1:tell.row;
     const demonFrame=demonRow*5+this.encounter.archetype.column;
     this.pixelDemon.setFrame(demonFrame).setScale(this.demonSize/SPRITE_REGIONS['pixel-demon'].cellHeight).setOrigin(SPRITE_REGIONS['pixel-demon'].frames[demonFrame].ox,1).setPosition(Math.round(this.e.x),Math.round(eFeet))
-      .setRotation(this.enemyState==='windup'?-demonFacing*.14:this.enemyState==='strike'?demonFacing*.18:0).setFlipX(demonFacing>0).setDepth(2+eFeet/1000).setVisible(demonShown)
+      .setRotation(demonFacing*tell.lean).setFlipX((demonFacing>0)!==tell.reverse).setDepth(2+eFeet/1000).setVisible(demonShown)
       .setAlpha(this.enemyState==='dead'?this.deathFade/1.1:1).setCrop();
-    if(this.demonMoving&&!this.isBoss&&this.enemyState==='chase'){const f=this.pixelDemon.frame;this.pixelDemon.setCrop(0,0,f.realWidth,f.realHeight*.73);this.drawGroundedLegs(u,this.e.x,eFeet,this.demonWalk,this.enemyMove,[0x4c4a4b,0x45513a,0x78502f,0x786c86,0x3a4d65][this.encounter.archetype.column],false);}
+    if(this.demonMoving&&!this.isBoss&&this.enemyState==='chase'){const f=this.pixelDemon.frame;this.pixelDemon.setCrop(0,0,f.realWidth,f.realHeight*.73);drawStride(u,this.e.x,eFeet,this.demonWalk,this.enemyMove,[0x4c4a4b,0x45513a,0x78502f,0x786c86,0x3a4d65][this.encounter.archetype.column],false);}
     const df=this.pixelDemon.frame;
     const separated=this.enemyState==='dead'&&this.executionFlash<0.4;
     if(separated)this.pixelDemon.setCrop(0,df.realHeight*0.36,df.realWidth,df.realHeight*0.64);
@@ -961,7 +931,7 @@ class Arena extends Phaser.Scene {
     if(this.swing>0)frame=8+Math.min(3,Math.floor((1-this.swing/0.15)*4));
     if(this.executionFlash>0)frame=8+Math.min(3,Math.floor((1-this.executionFlash/0.65)*4));
     if(cast) {
-      const f=WATER_FORMS[cast.id];
+      const f=forms[cast.id];
       const stage=cast.elapsed<f.windup ? 0 : cast.elapsed<f.windup+f.active*0.4 ? 1 : cast.elapsed<f.windup+f.active ? 2 : 3;
       frame=12+stage;
     }
@@ -974,22 +944,23 @@ class Arena extends Phaser.Scene {
       const col=recruitColumn(PROFILE.style,PROFILE.body);
       let key='profile-idle',pf=col;
       if(this.moving){key='profile-run';const cycle=[0,1,2,3,4,1];pf=cycle[gaitFrame(this.walk,6,88)]*4+col;}
-      if(cast){key='profile-motion';pf=(phaseAt(cast.id,cast.elapsed)==='windup'?2:ACTIVE_STYLE==='thunder'&&cast.id==='wheel'&&phaseAt(cast.id,cast.elapsed)==='active'?(Math.floor(activeProgress(cast.id,cast.elapsed)*5)%2?2:3):3)*4+col;}
+      const pose=cast?castPose(ACTIVE_STYLE,kit,cast,kit.ids[cast.id]):null;
+      if(pose){key='technique-choreography-clean';pf=pose.pose*4+col;}
       else if(this.slash){key='profile-motion';const f=SWORD_COMBO[this.slash.index];pf=(this.slash.elapsed<f.windup?2:this.slash.elapsed<f.windup+f.active?3:0)*4+col;}
       else if(this.executionFlash>0){key='profile-motion';pf=3*4+col;}
       this.profileActor.setTexture(key,pf);
-      if(key==='profile-run')this.profileActor.setScale(this.actorSize/RUN_REGIONS.cellHeight).setOrigin(RUN_REGIONS.frames[pf].ox,1);
+      if(pose)this.profileActor.setScale(84/181).setOrigin(.5,poseOrigin(pose.pose,col));
+      else if(key==='profile-run')this.profileActor.setScale(this.actorSize/RUN_REGIONS.cellHeight).setOrigin(RUN_REGIONS.frames[pf].ox,1);
       else if(key==='profile-motion')this.profileActor.setScale(this.actorSize/SPRITE_REGIONS['profile-motion'].cellHeight).setOrigin(SPRITE_REGIONS['profile-motion'].frames[pf].ox,1);
       else this.profileActor.setDisplaySize(this.actorSize,this.actorSize).setOrigin(0.5,0.96);
-      const stride=0;
+      const stride=key==='profile-run'?Math.sin(this.walk*Math.PI/22):0;
       const action=this.slash?Math.sin(Math.min(1,this.slash.elapsed/(SWORD_COMBO[this.slash.index].windup+SWORD_COMBO[this.slash.index].active))*Math.PI):0;
       const actionLean=this.slash?(this.slash.index===1?-.12:.14)*action:0;
       if(this.dodge>0){key='profile-run';pf=(this.dodge>R.dodgeDuration*.65?5:6)*4+col;this.profileActor.setTexture(key,pf).setScale(this.actorSize/RUN_REGIONS.cellHeight).setOrigin(RUN_REGIONS.frames[pf].ox,1);}
       this.profileActor.setRotation((this.dodge>0?.22:actionLean+stride*.025)*facing);
-      this.profileActor.setPosition(Math.round(this.p.x),Math.round(pFeet-(this.dodge>0?2:0))).setFlipX(facing<0).setDepth(pDepth+0.002).setVisible(!lost);
+      this.profileActor.setPosition(Math.round(this.p.x),Math.round(pFeet-Math.max(0,stride)*2-(pose?pose.lift+(pose.airborne?32:0):this.dodge>0?2:0))).setFlipX(facing<0).setDepth(pDepth+0.002).setVisible(!lost);
       this.profileActor.setCrop();
-      if(this.moving&&!cast&&!this.slash&&this.dodge===0&&this.executionFlash===0){const f=this.profileActor.frame;this.profileActor.setCrop(0,0,f.realWidth,f.realHeight*.74);this.drawGroundedLegs(u,this.p.x,pFeet,this.walk,this.lastMove,0x1b222a,true);}
-      if(ACTIVE_STYLE==='thunder'&&cast?.id==='surface'&&phaseAt(cast.id,cast.elapsed)==='active')for(let i=0;i<3;i++){this.ghostPool[i].setTexture(this.profileActor.texture.key,pf).setOrigin(this.profileActor.originX,this.profileActor.originY).setScale(this.profileActor.scaleX,this.profileActor.scaleY).setPosition(this.p.x-Math.cos(cast.angle)*(i+1)*26,pFeet-Math.sin(cast.angle)*(i+1)*26).setRotation(0).setFlipX(facing<0).setAlpha(.18-i*.04).setTint(0xe8c571).setDepth(pDepth-.01).setVisible(true);}
+      if(this.moving&&!cast&&!this.slash&&this.dodge===0&&this.executionFlash===0){const f=this.profileActor.frame;this.profileActor.setCrop(0,0,f.realWidth,f.realHeight*.74);drawStride(u,this.p.x,pFeet,this.walk,this.lastMove,0x1b222a,true);}
       if(this.playerFlash>0)this.profileActor.setTintFill(0xffffff);else this.profileActor.clearTint();
       this.interactLabel.setVisible(false);
       for(const item of SUPPLIES){if(this.run.pickups?.includes(item.id))continue;const x=regionOffset(item.stage)+item.x,y=item.y+24;u.fillStyle(0x322b24);u.fillRect(x-10,y-12,20,13);u.fillStyle(0x947754);u.fillRect(x-11,y-15,22,5);o.fillStyle(0xcbe3b1,.8);o.fillRect(x-3,y-19,6,8);if(!this.cinematicActive&&Math.hypot(this.p.x-x,this.p.y-item.y)<60)this.interactLabel.setPosition(x,item.y-4).setText('E · Collect healing potion').setVisible(true);}
@@ -1009,27 +980,6 @@ class Arena extends Phaser.Scene {
     const px=this.aim.x,py=this.aim.y;
     t.lineStyle(1.5,0xd9c8f5,0.85);t.strokeCircle(px,py,7);
     for(let i=0;i<4;i++){const a=i*Math.PI/2+Math.PI/4;t.lineBetween(px+Math.cos(a)*10,py+Math.sin(a)*10,px+Math.cos(a)*15,py+Math.sin(a)*15);}
-  }
-  private drawGroundedLegs(g:Phaser.GameObjects.Graphics,x:number,ground:number,distance:number,direction:Phaser.Math.Vector2,color:number,recruit:boolean){
-    const stride=recruit?88:96,phase=(distance%stride)/stride,hip=recruit?29:28,width=recruit?9:10;
-    for(const [leg,offset] of [[0,-4],[1,4]]){
-      const t=(phase+leg*.5)%1,stance=t<.5,along=stance?stride/4-t*stride:-stride/4+(t-.5)*stride;
-      const lift=stance?0:Math.sin((t-.5)*Math.PI*2)*8;
-      const fx=Math.round(x+offset+direction.x*along),fy=Math.round(ground+direction.y*along*.45-lift);
-      const hx=x+offset,hy=ground-hip,kx=(hx+fx)*.5-direction.x*3,ky=(hy+fy)*.5-3;
-      g.lineStyle(width,color,1);g.lineBetween(hx,hy,kx,ky);g.lineBetween(kx,ky,fx,fy-3);g.lineStyle(2,recruit?0x353a40:0x60655b,.65);g.lineBetween(hx-2,hy,kx-2,ky);
-      if(recruit){g.lineStyle(width-1,0xc4c7bb,1);g.lineBetween(fx,fy-8,fx,fy-3);g.lineStyle(1,0x657376,1);g.lineBetween(fx-3,fy-6,fx+3,fy-6);}
-      g.fillStyle(recruit?0x332b25:color);g.fillRect(fx-4,fy-3,10,4);g.fillStyle(recruit?0x9b8254:0x303538);g.fillRect(fx-4,fy,10,1);
-    }
-  }
-  private drawTelegraph(g:Phaser.GameObjects.Graphics) {
-    const {x,y}=this.target,r=R.enemyReach,p=1-this.enemyTimer/R.windup,pulse=0.5+0.5*Math.sin(this.clock*18);
-    g.fillStyle(0xc8243c,0.1+0.14*p+0.05*pulse);g.fillCircle(x,y,r);
-    g.lineStyle(2,0xff6b7c,0.95);g.strokeCircle(x,y,r);
-    for(let i=0;i<24;i++){const a=i*Math.PI/12+this.clock*1.5;g.lineBetween(x+Math.cos(a)*(r+3),y+Math.sin(a)*(r+3),x+Math.cos(a)*(r+8),y+Math.sin(a)*(r+8));}
-    g.lineStyle(3,0xffd0a8,0.95);g.strokeCircle(x,y,Math.max(3,r*(1-p)));
-    g.lineStyle(4,0xffe2bd,0.9);g.beginPath();g.arc(x,y,r-7,-Math.PI/2,-Math.PI/2+Math.PI*2*p);g.strokePath();
-    g.lineStyle(3,0xff8a9a,0.25+0.5*p);for(const o of [-12,0,12])g.lineBetween(x-16+o,y-18,x+10+o,y+18);
   }
   private drawClaw(o:Phaser.GameObjects.Graphics,l:Phaser.GameObjects.Graphics) {
     const {x,y}=this.clawAt,a=this.clawLife/0.38,grow=1-a;
