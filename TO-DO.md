@@ -2,6 +2,19 @@
 
 This is the current source of truth for remaining V1 work. For the implementation breakdown, dependency order, data/UI/art needs and failure cases for every checkpoint, read [V1 implementation work packages](docs/V1-IMPLEMENTATION.md). Earlier task notes are archived in [docs/TO-DO-HISTORY.md](docs/TO-DO-HISTORY.md); individual checkpoint reports remain historical evidence, not current task status.
 
+## Current playtest queue
+
+Follow the [seven phases](docs/ROADMAP.md). The checkpoint numbers below identify existing work packages. Work through 1, 3, 2, then 4–8.
+
+- [x] Share motion, strike windows, pose sampling and effects for all eight starter forms.
+- [x] Anchor the run cycle, vary ordinary demon windups and align planted turn and thrust frames.
+- [ ] Compare both recruit bodies, foot contact and demon tells at normal speed.
+- [x] Reconstruct Mist I–II from direction notes and restrict III to a planted forward sweep.
+- [ ] Review Mist I–III individually in practice. Preserve the approved direction.
+- [ ] Refine sword combinations, dodge and finish. Review block and parry timing.
+- [ ] Give each tutorial route a landmark and the boss distinct preparation poses.
+- [ ] Complete one crow hunt with a saved reward before expanding purchases.
+
 ## What counts as V1
 
 A small, complete single-player browser action RPG: create a recruit, survive Final Selection, enter Corps headquarters, explore connected regions, accept and complete crow missions, earn equipment/materials/XP, train and improve one chosen breathing style, save/resume, reach level 50 and pass the Hashira promotion trial. The trial is V1's completion milestone; reaching level 50 alone does not confer Hashira rank. The later Muzan campaign is not V1's ending.
@@ -45,7 +58,7 @@ Justin's checkpoint: retry the balanced boss; record attempts, remaining health,
 
 Done when: the opening can be completed and resumed without a blocking issue, with a challenging but fair first boss.
 
-## Checkpoint 2 — breathing ownership, purchases and upgrades (next development task)
+## Checkpoint 2 — breathing ownership, purchases and upgrades
 
 [Detailed work package 2](docs/V1-IMPLEMENTATION.md#2-breathing-ownership-purchases-upgrades-and-combat-integration)
 
@@ -211,9 +224,6 @@ Done when: the complete adventure is playable, recoverable and documented on the
 
 **Justin:** playtest the checkpoint, report browser/device + steps + expected/actual behavior, judge art/feel/difficulty and supply audio later when ready. Routine implementation, tests, pushes, merges and deployments are already authorized; keep progress checkpoints without repeatedly asking for routine permission.
 
-**Next order:** boss feedback → breathing purchases/upgrades → first crow mission → equipment/world/training → full progression/Hashira trial → release checks. Independent preparation can continue while feedback is pending. This checklist consolidates scope; it does not itself implement the remaining systems.
-
-
 ## Dead Calm and Mist sandbox review
 
-See [the implementation note](DEAD-CALM-MIST-01.md) and [individual Mist task](docs/style-tasks/01-MIST.md). Water XI now has a ten-second planted melee guard with a droplet/water-circle opening. All seven Mist forms have a first sandbox adaptation at `?sandbox=1&style=mist`; campaign access and player visual approval remain pending. Remaining style order: Mist → Flower → Serpent → Insect → Beast → Sound → Stone → Love → Sun → Moon.
+See [the implementation note](DEAD-CALM-MIST-01.md) and [individual Mist task](docs/style-tasks/01-MIST.md). Water XI now has a ten-second planted melee guard with a droplet/water-circle opening. All seven Mist forms have a first sandbox adaptation at `?sandbox=1&style=mist`; campaign access and player visual approval remain pending. Follow the [style review queue](BREATHING-STYLES-ROADMAP.md).

@@ -2,9 +2,9 @@
 
 The canon catalog contains 14 styles. A catalog entry does not make a style playable. Add and review one playable style at a time, preserving the character's one chosen active style. Sun and Moon remain level-30 special-mission paths, not starter choices.
 
-## Current priority — connect the completed kits to progression
+## Current priority — shared animation and combat
 
-Water 11, Flame 6 revealed, Thunder 7 and Wind 9 are complete numbered developer kits. Normal recruits still have two starter forms; ownership, purchases, upgrades and campaign integration are the next checkpoint. See [the V1 completion checklist](TO-DO.md). The per-style notes below preserve the history of earlier first passes; they do not override current kit counts. Mist and other style expansion follow their own later review checkpoints.
+Compare both starting forms in practice and Final Selection. Review [Mist](docs/style-tasks/01-MIST.md) one form at a time alongside the [campaign roadmap](docs/ROADMAP.md). The additional 25 forms in the core labs still need campaign integration.
 
 ## First-pass sequence
 
@@ -14,14 +14,14 @@ Water 11, Flame 6 revealed, Thunder 7 and Wind 9 are complete numbered developer
 | 2 | Flame | Two starting forms in normal play; all six revealed forms in the Flame lab |
 | 3 | Thunder | Two starting forms in normal play; all seven numbered forms in the complete Thunder lab |
 | 4 | Wind | Two starting forms in normal play; all nine numbered forms in the complete Wind lab |
-| 5 | Mist | After completing the four existing style sets |
-| 6 | Stone | Planned |
-| 7 | Sound | Planned |
-| 8 | Beast | Planned |
-| 9 | Insect | Planned |
-| 10 | Flower | Planned |
-| 11 | Serpent | Planned |
-| 12 | Love | Planned |
+| 5 | Mist | Review I, II and III individually. IV–VII remain older studies. |
+| 6 | Beast | Planned |
+| 7 | Serpent | Planned |
+| 8 | Insect | Planned |
+| 9 | Flower | Planned |
+| 10 | Love | Planned |
+| 11 | Sound | Planned |
+| 12 | Stone | Planned |
 | 13–14 | Sun and Moon | Later special missions at level 30; never starter cards |
 
 Each first pass delivers the two granted forms, character selection/save validation, outfit treatment, accurate instructor context, distinct attack behavior and visual effects, resource/cooldown tuning, and browser screenshots/video. Higher forms remain visible in the form catalog with their level requirements; they need the skill-purchase system and individual animation/combat passes before becoming usable. Do not unlock forms simply because their names exist in JSON.

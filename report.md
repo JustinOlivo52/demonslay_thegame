@@ -1,4 +1,6 @@
-# DemonSlay — current team report
+# Nightfall · Development history
+
+Use the [short audit](docs/AUDIT.md) and [current roadmap](docs/ROADMAP.md) for decisions. The notes below record earlier builds.
 
 ## Owner decisions
 

@@ -1,11 +1,10 @@
-import {WATER_FORMS} from './water.ts';
 export const WATER_ORDER=['surface','wheel','dance','tide','rain','whirlpool','ripple','basin','turbulent','flux','calm'] as const;
 export type WaterTechnique=typeof WATER_ORDER[number];
 export type Point={x:number;y:number};
 export type WaterDefinition={number:number;name:string;windup:number;active:number;recovery:number;stamina:number;cooldown:number;reach:number;halfArc:number;advance:number;hits:readonly number[];geometry:'fan'|'circle'|'impact'|'defense';note:string};
 export const WATER_KIT:Record<WaterTechnique,WaterDefinition>={
- surface:{...WATER_FORMS.surface,number:1,hits:[35],geometry:'fan',note:'One clean horizontal cut across the forward arc.'},
- wheel:{...WATER_FORMS.wheel,active:.56,reach:90,halfArc:.6,number:2,hits:[45],geometry:'fan',note:'Leap into a forward somersault and one vertical circular cut. The forward sword lane, not the full water ring, determines contact.'},
+ surface:{name:'Water Surface Slash',windup:.16,active:.22,recovery:.24,stamina:20,cooldown:1.4,reach:95,halfArc:1.15,advance:0,number:1,hits:[35],geometry:'fan',note:'One clean horizontal cut across the forward arc.'},
+ wheel:{name:'Water Wheel',windup:.2,recovery:.3,stamina:32,cooldown:2.5,advance:190,active:.56,reach:90,halfArc:.6,number:2,hits:[45],geometry:'fan',note:'Leap into a forward somersault and one vertical circular cut. The forward sword lane, not the full water ring, determines contact.'},
  dance:{number:3,name:'Flowing Dance',windup:.18,active:.72,recovery:.28,stamina:34,cooldown:3,reach:85,halfArc:1.8,advance:200,hits:[16,16,16],geometry:'fan',note:'Three flowing cuts along an S-shaped advancing path. Each cut can connect once.'},
  tide:{number:4,name:'Striking Tide',windup:.18,active:.64,recovery:.3,stamina:38,cooldown:3.6,reach:110,halfArc:1.3,advance:80,hits:[14,14,14,14],geometry:'fan',note:'Four rhythmic forward cuts with measured advancing steps.'},
  rain:{number:5,name:'Blessed Rain After the Drought',windup:.25,active:.22,recovery:.32,stamina:28,cooldown:3,reach:80,halfArc:.9,advance:25,hits:[55],geometry:'fan',note:'A gentle, yielding-target-only cut. It cannot execute hostile demons; the normal F finish is still required at zero HP.'},
@@ -20,7 +19,7 @@ export function waterPhase(id:WaterTechnique,t:number){const f=WATER_KIT[id];ret
 export function waterProgress(id:WaterTechnique,t:number){const f=WATER_KIT[id];return Math.max(0,Math.min(1,(t-f.windup)/f.active));}
 /** Contact begins at the blade's strike beat, not at the first anticipation frame. */
 export function waterWindow(id:WaterTechnique,t:number){const f=WATER_KIT[id];if(waterPhase(id,t)!=='active'||!f.hits.length)return -1;const beats=id==='basin'?[.6]:f.hits.length===1?[id==='wheel'?.3:.35]:f.hits.map((_,i)=>.12+i*.66/(f.hits.length-1));const q=waterProgress(id,t);let index=-1;for(let i=0;i<beats.length;i++)if(q>=beats[i])index=i;return index;}
-function path(id:WaterTechnique,p:number):Point{let y=0;if(id==='dance')y=Math.sin(p*Math.PI*2)*32;if(id==='flux')y=Math.sin(p*Math.PI)*18;if(id==='turbulent'){const keys=[0,34,-38,30,0],slot=Math.min(3,Math.floor(p*4)),t=p*4-slot;y=keys[slot]+(keys[slot+1]-keys[slot])*t;}return {x:WATER_KIT[id].advance*p,y};}
+function path(id:WaterTechnique,p:number):Point{let y=0;if(id==='dance')y=Math.sin(p*Math.PI*2)*32;if(id==='flux')y=Math.sin(p*Math.PI)*18;if(id==='turbulent'){const keys=[0,34,-38,30,0],slot=Math.min(3,Math.floor(p*4)),t=p*4-slot;y=keys[slot]+(keys[slot+1]-keys[slot])*t;}return {x:WATER_KIT[id].advance*(id==='wheel'?p*p:p),y};}
 export function waterMotion(id:WaterTechnique,from:number,to:number){const a=path(id,waterProgress(id,from)),b=path(id,waterProgress(id,to));return {x:b.x-a.x,y:b.y-a.y};}
 export function waterImpact(origin:Point,angle:number){return {x:origin.x+Math.cos(angle)*70,y:origin.y+Math.sin(angle)*70};}
 export function waterContact(id:WaterTechnique,t:number,p:Point,angle:number,target:Point,impact=waterImpact(p,angle),yielding=false){const f=WATER_KIT[id];if(waterWindow(id,t)<0||id==='rain'&&!yielding)return false;if(f.geometry==='impact')return Math.hypot(target.x-impact.x,target.y-impact.y)<=f.reach;const dx=target.x-p.x,dy=target.y-p.y,a=Math.atan2(dy,dx)-angle;return Math.hypot(dx,dy)<=f.reach&&(f.geometry==='circle'||Math.abs(Math.atan2(Math.sin(a),Math.cos(a)))<=f.halfArc);}

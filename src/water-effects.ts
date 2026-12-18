@@ -20,7 +20,17 @@ export function paintWaterTechnique(g:Phaser.GameObjects.Graphics,light:Phaser.G
  if(phase==='done')return;
  switch(cast.id){
  case 'surface':slash(95,cast.angle,10);break;
- case 'wheel':{const lift=Math.sin(q*Math.PI)*25;const points=Array.from({length:49},(_,i)=>{const a=q*Math.PI*2+i/48*Math.PI*1.8,forward=Math.cos(a)*56,side=Math.sin(a)*12;return {x:p.x+Math.cos(cast.angle)*forward-Math.sin(cast.angle)*side,y:p.y-17-lift+Math.sin(cast.angle)*forward+Math.cos(cast.angle)*side+Math.sin(a)*72};});line(points,9);break;}
+ case 'wheel':{const lift=Math.sin(q*Math.PI)*25;const points=Array.from({length:49},(_,i)=>{const a=q*Math.PI*2+i/48*Math.PI*1.8,forward=Math.cos(a)*56,side=Math.sin(a)*12;return {x:p.x+Math.cos(cast.angle)*forward-Math.sin(cast.angle)*side,y:p.y-17-lift+Math.sin(cast.angle)*forward+Math.cos(cast.angle)*side+Math.sin(a)*72};});line(points,9);
+   // Foam curls peel away from the moving rim. Keep the center clear for the flip.
+   for(let i=3;i<points.length;i+=5){
+     const v=points[i],next=points[i+1]??v,age=(q*3+i*.37)%1;
+     const x=v.x+(next.x-v.x)*age*2,y=v.y+(next.y-v.y)*age*2+9*age*age;
+     g.fillStyle(0x9eeaff,fade*(1-age)*.85);
+     g.fillRect(Math.round(x)-3,Math.round(y),6,4);
+     g.fillStyle(0xf2ffff,fade*(1-age));
+     g.fillRect(Math.round(x)-1,Math.round(y)-2,4,2);
+   }
+   break;}
  case 'dance':line(cast.path,10);slash(85,cast.angle+Math.sin(q*Math.PI*6)*.25,8);for(let i=0;i<3;i++){const a=cast.angle-1+i*.9;g.fillStyle(0x7bd2ed,.55*fade);g.fillCircle(p.x+Math.cos(a+q*3)*38,p.y+Math.sin(a+q*3)*38,2);}break;
  case 'tide':{const beat=Math.min(3,Math.floor(q*4)),swing=(q*4)%1;for(let i=Math.max(0,beat-1);i<=beat;i++){const direction=i%2?-1:1;arc(p,70+i*9,cast.angle-direction*1.2,direction*(.4+1.9*(i===beat?swing:1)),8);}line(cast.path,5,.55);break;}
  case 'rain':{arc(p,60,cast.angle-.8,1.6,3);for(let i=0;i<16;i++){const x=cast.impact.x-38+(i*19)%76,y=cast.impact.y-58+((q*90+i*13)%70);g.fillStyle(0xb6edf0,.6*fade);g.fillRect(x,y,1,5);if(i%4===0){g.lineStyle(1,0x8fd4e5,.5*fade);g.strokeEllipse(x,y+18,10,4);}}break;}

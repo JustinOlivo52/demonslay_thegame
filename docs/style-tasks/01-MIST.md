@@ -1,6 +1,6 @@
 # STYLE-01 — Mist Breathing
 
-Status: **sandbox implementation; awaiting player visual review and campaign integration**.
+**Review I–III individually in practice.** The approved I–II direction was reconstructed from notes. Compare these new renders before proceeding to IV. IV–VII remain older studies outside the campaign.
 
 Open `?sandbox=1&style=mist` (or `?mist-lab=1`). Select a form and Q, or number keys 1–7. Both recruit bodies use the existing pixel pose atlas with authored per-form sequences and new procedural mist trails. This is a first adaptation, not new bespoke frame-by-frame sprite art or a verified shot-for-shot reconstruction.
 
@@ -10,9 +10,9 @@ Source descriptions below are working paraphrases of the depicted techniques. En
 
 | Form | Depicted technique | Current sandbox behavior |
 | --- | --- | --- |
-| I — Low Clouds, Distant Haze | Strong forward thrust | Narrow directional thrust, one contact, short advance |
-| II — Eight-Layered Mist | Eight rapid cuts | Eight separate alternating contact windows; 60 total base damage |
-| III — Scattering Mist Splash | Circular cut scatters projectiles | One circular hit; intercepts eligible practice bolts within 92 units only during the middle of the active sweep; no melee immunity |
+| I — Low Clouds, Distant Haze | Strong forward thrust | Short thrust through a rolling body shroud, with the recruit visible |
+| II — Eight-Layered Mist | Eight rapid cuts | Eight rapid cuts, slight advance and a faint cloud only on contact. 60 total base damage |
+| III — Scattering Mist Splash | Circular cut scatters projectiles | Planted 180° forward hit and mist burst. Intercepts frontal practice bolts within 92 units during the middle of the sweep. Rear and melee remain exposed. |
 | IV — Shifting Flow Slash | Sudden advance into a draw-cut | Low anticipation, terrain-limited dash, late contact |
 | V — Sea of Clouds and Haze | Broad advancing series of cuts | Three connected sweeps on a winding path; fixed directional movement |
 | VI — Lunar Dispersing Mist | Leap with downward cuts | Rising/descending body poses, three forward contacts, landing; no aerial invulnerability |

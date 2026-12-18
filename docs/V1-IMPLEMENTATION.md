@@ -6,22 +6,22 @@ Use this alongside the [V1 checklist](../TO-DO.md). The checklist tracks status;
 
 Complete a small working slice, run relevant checks, deploy it and collect Justin's playtest notes. Record blockers before adding more content. Keep the independent sandbox available. Routine development and publishing are authorized; major scope choices and the final release candidate still receive a concrete review.
 
-Each feature needs its gameplay rules, saved data, UI, art/content, integration and failure handling. A menu mockup or a passing pure-function test alone does not complete a gameplay package. The latest gameplay baseline is PR #19; the first starter-upgrade slice is now implemented, with higher-form purchases/casts in an isolated preview. Full campaign equipment/casting and mastery remain pending. See [FORM-PROGRESSION-01.md](../FORM-PROGRESSION-01.md).
+Each feature needs its gameplay rules, saved data, UI, art/content, integration and failure handling. A menu mockup or a passing pure-function test alone does not complete a gameplay package. The first starter-upgrade slice is now implemented, with higher-form purchases/casts in an isolated preview. Full campaign equipment/casting and mastery remain pending. See [FORM-PROGRESSION-01.md](../FORM-PROGRESSION-01.md).
 
 ## Dependencies and order
 
 | Package | Needs first | Enables |
 | --- | --- | --- |
 | 1 · Opening quality | Existing tutorial/sandbox | Stable first-time player experience |
-| 2 · Forms and progression | Existing XP/stat saves and four full sandbox kits | Earned form ownership and real campaign use |
 | 3 · First crow mission | Stable combat; basic reward/save contracts | Repeatable headquarters → mission → return loop |
+| 2 · Forms and progression | Existing XP/stat saves and four full sandbox kits | Earned form ownership and real campaign use |
 | 4 · Regions/time/demons | One working mission and seeded encounter contracts | Investigation variety and Blood Demon Arts |
 | 5 · Inventory/Swordsmith | Persistent reward receipts; minimal inventory contract | Useful materials, equipment and preparation |
 | 6 · Training/mentor | Agreed form budget, mastery rules and benefit caps | Earned Breath improvements and lessons |
 | 7 · Full adventure/trial | All preceding loops stable | Level 1–50 and an earned V1 ending |
 | 8 · Release candidate | Complete critical path | Supported, recoverable published V1 |
 
-Package numbers are review milestones, not a ban on shared groundwork. Define the minimal item/reward schema during package 3, then finish inventory/equipment UI in package 5. Define time/region boundaries during package 3, then expand them in package 4. Avoid implementing two incompatible save or combat systems.
+Package IDs are stable references. Follow the [roadmap](ROADMAP.md) for priorities. Finish one playable hunt before expanding purchases. Define the minimal item/reward schema during package 3, then finish inventory/equipment UI in package 5. Define time/region boundaries during package 3, then expand them in package 4. Avoid implementing two incompatible save or combat systems.
 
 ## 1. Opening quality and first-boss retest
 
