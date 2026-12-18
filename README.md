@@ -1,5 +1,7 @@
 # Nightfall — DemonSlay
 
+[Short audit](docs/AUDIT.md) · [V1 roadmap](docs/ROADMAP.md) · [Animation guide](docs/ART-DIRECTION.md) · [Playtest queue](TO-DO.md)
+
 Personal Demon Slayer fan-game project built with TypeScript, Phaser and Vite. Pixel-art gameplay, browser first, single-player.
 
 ## V1 development status

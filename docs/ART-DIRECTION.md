@@ -1,17 +1,22 @@
-# Approved gameplay art direction
+# Nightfall · Pixel art and motion guide
 
-Pixel-art slayer, demons and breathing effects, based on the approved mock-combat comparison. Keep a consistent camera, scale, palette, shading and foot anchor. Produce real anticipation, active strike and recovery poses; do not rotate a static full-body portrait as the final animation.
+## Screen and palette
+- Judge new sprites on the 1000 × 620 practice canvas at play size. Use nearest-neighbour sampling and integer screen anchors.
+- Keep a cool moonlit base, darker outlines and warm lanterns. Reserve the brightest values for blades, contact and interactive cues.
+- Use staggered tree edges, water, roofs and shadows to lead the eye. Keep routes and attack silhouettes clear.
 
-Generated sheets require visual inspection and cleanup. Current run poses are too similar and foot placement varies. Add directional views and in-betweens before production. Water Wheel and finishing sequences need dedicated frames.
+## Characters
+- Align feet and shadow across idle, run, dodge and recovery. Pin the supporting foot while the trailing knee lifts. Plan toward, away and mirrored side views.
+- Check both recruit bodies in creation, play and ceremony. Keep blade reach identical. Use silhouette and fabric motion to distinguish outfits.
+- A regular demon signals melee with its body. Show the crouch, shoulder turn or raised fist before release. Expose a recovery pose and a distinct vulnerable state.
 
-The game uses canon Demon Slayer characters and styles as requested, supplemented by original characters and enemies. Detailed illustrated art can remain optional portrait/reference material.
+## Blade and elements
+- Block out preparation → cut → follow-through. Establish the hit beat first. Effects follow the sword and fade through recovery.
+- Water curls into foam. Flame ignites along the edge. Thunder holds low before accelerating. Wind lifts debris. Mist wraps the body with the face and sword visible.
+- Mist I thrusts through a shroud. II advances slightly over eight rapid cuts and leaves a faint cloud on contact. III plants both feet and sweeps forward. Keep the rear exposed.
 
-Normal melee: readable character animation, no ground-circle warning. Blood Demon Arts may use area warnings matched to their actual geometry. Audio is deferred; essential signals must remain visible.
-
-## Headquarters art refinement 01
-
-Move the courtyard beyond flat building silhouettes with layered blue-grey ceramic roofs, warm timber/shoji details, irregular clustered wisteria, stone garden edging and restrained ground texture. Keep open approach routes legible. The room uses woven tatami and a restrained blue quilt palette. A shared 64 × 56 pixel crow illustration now replaces the earlier block-shaped bird at both its courtyard perch and the crow-award ceremony. See HEADQUARTERS-ART-01.md. Dedicated bird flight and NPC animation remain future art work.
-
-## Water/Flame choreography candidate 01
-
-A generated 48-cell atlas now supplies twelve body poses across four recruit variants. Per-form lab sequences include real tucked/inverted/landing Wheel poses, rear-view pivots, point-first thrust, quiet drawn-blade stance, low/high guards, rising/descending cuts and charge. Runtime cell registration removes detached neighboring fragments without modifying the original image. Review candidates in the isolated labs; detailed references/limits are in ../SOURCE-FIDELITY-01.md. More directional views, coherent in-betweens and exact shot comparison remain; this is not a claim of production-ready choreography.
+## Asset acceptance
+- Preserve source sheets. The shared pose atlas uses 181 px cells, 12 poses and four variants. Check detached fragments, sword tips, foot alignment and palette drift.
+- Review normal speed and slow motion, left and right, with effects on and off. Compare both bodies against light and dark terrain. Verify tells while muted.
+- Keep the courtyard’s blue-grey roofs, timber and wisteria. Use the same 64 × 56 crow at the ceremony and HQ. Flight and NPC motion remain open.
+- [Earlier body studies](../SOURCE-FIDELITY-01.md) · [HQ reference](../HEADQUARTERS-ART-01.md)
